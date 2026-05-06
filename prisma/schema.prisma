@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String?
+  phone         String?
+  role          Role           @default(CUSTOMER)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  savedVehicles SavedVehicle[]
+  orders        Order[]
+  inquiries     Inquiry[]
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+  FARM_MANAGER
+  SALES_AGENT
+}
+
+model Vehicle {
+  id               String         @id @default(uuid())
+  make             String
+  model            String
+  slug             String         @unique
+  year             Int
+  mileage          Int
+  price            Float
+  category         Category
+  fuelType         String
+  transmission     String
+  engineCapacity   String?
+  driveType        String?
+  color            String
+  doors            Int?
+  seats            Int?
+  location         String         @default("Lusaka")
+  vin              String         @unique
+  condition        Condition
+  status           Status         @default(AVAILABLE)
+  description      String?
+  images           String[]
+  inspectionReport Json?
+  videoUrl         String?
+  featured         Boolean        @default(false)
+  inspected        Boolean        @default(true)
+  imported         Boolean        @default(false)
+  importDate       DateTime?
+  listedDate       DateTime       @default(now())
+  soldDate         DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  inquiries        Inquiry[]
+  savedBy          SavedVehicle[]
+}
+
+enum Category {
+  SEDAN
+  HATCHBACK
+  SUV
+  PICKUP
+  BUS
+  TRUCK
+  COMMERCIAL
+}
+
+enum Condition {
+  NEW
+  USED
+  EX_JAPAN
+  EX_UAE
+}
+
+enum Status {
+  AVAILABLE
+  RESERVED
+  SOLD
+  PENDING
+}
+
+model FarmProduct {
+  id           String          @id @default(uuid())
+  name         String
+  slug         String          @unique
+  category     ProductCategory
+  unit         String
+  price        Float
+  stockLevel   Int
+  minOrder     Int
+  availability Availability    @default(IN_STOCK)
+  seasonal     Boolean         @default(false)
+  description  String?
+  images       String[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  orderItems   OrderItem[]
+}
+
+enum ProductCategory {
+  POULTRY
+  LIVESTOCK
+  AQUACULTURE
+  CROPS
+  ORCHARD
+  FORESTRY
+}
+
+enum Availability {
+  IN_STOCK
+  SEASONAL
+  OUT_OF_STOCK
+  PRE_ORDER
+}
+
+model Order {
+  id           String      @id @default(uuid())
+  userId       String?
+  user         User?       @relation(fields: [userId], references: [id])
+  type         OrderType
+  items        OrderItem[]
+  totalAmount  Float
+  status       OrderStatus @default(PENDING)
+  deliveryAddr String
+  deliveryDate DateTime?
+  phone        String
+  notes        String?
+  whatsappMsg  String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+enum OrderType {
+  AGRO
+  VEHICLE
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  DELIVERED
+  CANCELLED
+}
+
+model OrderItem {
+  id        String      @id @default(uuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id])
+  productId String
+  product   FarmProduct @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Float
+  subtotal  Float
+}
+
+model Inquiry {
+  id        String        @id @default(uuid())
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id])
+  vehicleId String?
+  vehicle   Vehicle?      @relation(fields: [vehicleId], references: [id])
+  name      String
+  email     String
+  phone     String
+  message   String
+  type      InquiryType
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+enum InquiryType {
+  VEHICLE_GENERAL
+  VEHICLE_TEST_DRIVE
+  VEHICLE_FINANCING
+  SELL_CAR
+  IMPORT_REQUEST
+  AGRO_ORDER
+  AGRO_BULK
+  GENERAL
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  IN_PROGRESS
+  CONVERTED
+  CLOSED
+}
+
+model SavedVehicle {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  vehicleId String
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
+  savedAt   DateTime @default(now())
+
+  @@unique([userId, vehicleId])
+}
+
+model Post {
+  id          String       @id @default(uuid())
+  title       String
+  slug        String       @unique
+  excerpt     String?
+  content     Json
+  coverImage  String
+  author      String
+  category    PostCategory
+  tags        String[]
+  published   Boolean      @default(false)
+  featured    Boolean      @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+enum PostCategory {
+  FARMING_TIPS
+  CAR_BUYING_GUIDE
+  CHISECHE_STORIES
+  MARKET_NEWS
+  SUSTAINABILITY
+}
